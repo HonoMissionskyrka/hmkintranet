@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Ladda upp styrelsedokument – HMK</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:#718B94; --teal-dark:#4a6670; --gold:#C1A051; --dark:#282626;
+    --soft:#D0D6CC; --bg:#eef0ee; --white:#fff; --red:#a33a3a; --green:#3d7a4f;
+    --radius:14px; --shadow:0 4px 24px rgba(40,38,38,0.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--dark);min-height:100vh;font-size:16px;line-height:1.5}
+  .header{background:var(--teal);padding:0 24px;height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--gold)}
+  .header img{height:44px;filter:brightness(0) invert(1)}
+  .header .who{color:#fff;font-size:13px;text-align:right}
+  .header .who button{background:none;border:none;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;margin-left:8px}
+  main{max-width:760px;margin:28px auto;padding:0 16px 60px}
+  h1{font-family:'Playfair Display',serif;font-weight:600;font-size:28px;margin-bottom:6px}
+  .lead{color:#555;margin-bottom:22px}
+  .card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:18px}
+  .card h2{font-size:17px;font-weight:600;margin-bottom:12px}
+  label{display:block;font-weight:500;font-size:14px;margin:12px 0 4px}
+  input[type=text],input[type=number],input[type=date],select{width:100%;padding:10px 12px;border:1px solid #bbb;border-radius:8px;font:inherit;background:#fff}
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media(max-width:560px){.row{grid-template-columns:1fr}}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:560px){.types{grid-template-columns:1fr}}
+  .types label{margin:0;border:2px solid #cfd5d0;border-radius:10px;padding:12px 14px;cursor:pointer;font-weight:500;background:#fff}
+  .types input{margin-right:8px}
+  .types label.on{border-color:var(--teal);background:#f1f5f6}
+  .types small{display:block;font-weight:400;color:#666;font-size:12.5px;margin-left:24px}
+  .drop{border:2px dashed var(--teal);border-radius:12px;padding:30px 16px;text-align:center;background:#f8faf9;cursor:pointer;transition:background .15s}
+  .drop.over{background:#e4ecee}
+  .drop b{display:block;font-size:17px;margin-bottom:4px}
+  .drop span{color:#666;font-size:14px}
+  button.main{background:var(--teal-dark);color:#fff;border:none;border-radius:10px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+  button.main:hover{background:var(--teal)}
+  button.main:disabled{background:#aaa;cursor:not-allowed}
+  button.sec{background:#fff;color:var(--teal-dark);border:2px solid var(--teal);border-radius:10px;padding:10px 18px;font:inherit;font-weight:600;cursor:pointer}
+  button.sec:hover{background:#f1f5f6}
+  .files{margin-top:14px}
+  .file{border:1px solid #d6dbd7;border-radius:10px;padding:12px;margin-bottom:10px;background:#fff}
+  .file .top{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .file .orig{font-size:13px;color:#666;word-break:break-all}
+  .file .newname{font-weight:600;word-break:break-word;margin-top:6px}
+  .file select{width:auto}
+  .file .rm{background:none;border:none;color:var(--red);cursor:pointer;font:inherit;text-decoration:underline}
+  .file .st{margin-top:6px;font-size:14px}
+  .ok{color:var(--green);font-weight:600}
+  .err{color:var(--red);font-weight:600}
+  .dest{background:#f1f5f6;border-left:4px solid var(--gold);padding:10px 14px;border-radius:6px;font-size:14px;margin:14px 0}
+  .msg{padding:12px 14px;border-radius:8px;margin:12px 0;font-size:15px}
+  .msg.e{background:#f7e3e3;color:#6b1f1f}
+  .msg.g{background:#e3f1e8;color:#1f5232}
+  .hint{font-size:13px;color:#666;margin-top:4px}
+  .center{text-align:center;padding:40px 20px}
+  .center p{margin:12px 0 22px;color:#555}
+  .hide{display:none!important}
+  a{color:var(--teal-dark)}
+</style>
+</head>
+<body>
+<div class="header">
+  <img src="HMK-Logo_white.png" alt="Hönö Missionskyrka" onerror="this.style.display='none'">
+  <div class="who hide" id="who"><span id="whoName"></span><button id="logoutBtn" type="button">Logga ut</button></div>
+</div>
+
+<main>
+  <!-- Inloggning -->
+  <section id="loginView" class="card center hide">
+    <h1>Ladda upp styrelsedokument</h1>
+    <p>Logga in med ditt Microsoft-konto för att ladda upp protokoll och andra styrelsedokument.</p>
+    <button class="main" id="loginBtn" type="button">Logga in med Microsoft</button>
+    <div id="loginMsg"></div>
+  </section>
+
+  <!-- Huvudvy -->
+  <section id="appView" class="hide">
+    <h1>Ladda upp styrelsedokument</h1>
+    <p class="lead">Välj vad du ska ladda upp, fyll i några uppgifter och släpp filen. Sidan döper filen och lägger den på rätt plats.</p>
+
+    <div class="card">
+      <h2>1) Vad ska laddas upp?</h2>
+      <div class="types" id="types">
+        <label><input type="radio" name="typ" value="styrelse">Styrelseprotokoll<small>Styrelsemöte, med bilagor</small></label>
+        <label><input type="radio" name="typ" value="forsamling">Församlingsmöte<small>Protokoll, med bilagor</small></label>
+        <label><input type="radio" name="typ" value="arsmote">Årsmöte<small>Protokoll, med bilagor</small></label>
+        <label><input type="radio" name="typ" value="annat">Annat styrelsedokument<small>Till exempel inbjudan eller underlag</small></label>
+      </div>
+    </div>
+
+    <div class="card hide" id="detailsCard">
+      <h2>2) Uppgifter</h2>
+      <div class="row">
+        <div id="nrWrap">
+          <label for="nr">Protokollets nummer</label>
+          <input type="number" id="nr" min="1" max="99" inputmode="numeric" placeholder="Till exempel 5">
+        </div>
+        <div>
+          <label for="datum">Mötesdatum</label>
+          <input type="date" id="datum">
+        </div>
+      </div>
+      <div id="descWrap" class="hide">
+        <label for="beskr">Beskrivning (blir en del av filnamnet)</label>
+        <input type="text" id="beskr" maxlength="80" placeholder="Till exempel Kallelse till årsmöte">
+        <div class="hint">Skriv kort. Tecknen / \ : * ? " &lt; &gt; | # % tas bort automatiskt.</div>
+      </div>
+    </div>
+
+    <div class="card hide" id="filesCard">
+      <h2>3) Filer</h2>
+      <div class="drop" id="drop" tabindex="0" role="button">
+        <b>Dra filerna hit</b>
+        <span>eller klicka här för att välja filer</span>
+      </div>
+      <input type="file" id="picker" multiple class="hide">
+      <div class="hint" id="fileHint"></div>
+      <div class="files" id="files"></div>
+
+      <div class="dest hide" id="dest"></div>
+      <div id="msg"></div>
+      <button class="main" id="goBtn" type="button" disabled>Ladda upp</button>
+    </div>
+
+    <div class="card hide" id="doneCard">
+      <h2>Klart</h2>
+      <div id="doneText"></div>
+      <div id="mailBox" class="hide">
+        <p style="margin:12px 0 8px">Vill du skicka protokollet till hela styrelsen?</p>
+        <a id="mailBtn" class="main" style="display:inline-block;text-decoration:none;background:var(--teal-dark);color:#fff;border-radius:10px;padding:12px 22px;font-weight:600">Skicka till styrelsen</a>
+        <div class="hint">Knappen öppnar ditt eget mejlprogram med mottagare, ämne och länk redan ifyllt. Bifoga gärna protokollet också innan du skickar.</div>
+      </div>
+      <p style="margin-top:18px"><button class="sec" id="againBtn" type="button">Ladda upp fler dokument</button></p>
+    </div>
+  </section>
+</main>
+
+<script src="msal-browser.min.js" integrity="sha384-B5PXeUfgiegchZiX5iMRssMrHd9NfPhFnITob1HyW1CY76udptWpBsniaDsH/+BY" crossorigin="anonymous"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Inställningar ---------- */
+var CLIENT_ID = '9fe4a347-9783-407f-8462-e2457645d9d3';
+var TENANT_ID = '9f600482-fb73-44c7-a9dd-6a44e3bf024f';
+var REDIRECT  = 'https://honomissionskyrka.github.io/hmkintranet/ladda-upp.html';
+var SITE_HOST = 'honomissionskyrka.sharepoint.com';
+var SITE_PATH = '/sites/HMK-Forsamlingsstyrelse';
+var BOARD_MAIL = 'styrelse@honomissionskyrka.se';
+var SCOPES = ['Sites.ReadWrite.All'];
+var GRAPH = 'https://graph.microsoft.com/v1.0';
+var MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
+
+/* Bibliotekens adressnamn i SharePoint */
+var LIBS = {
+  styrelse:   {url:'Styrelsedokument', label:'Styrelsedokument'},
+  forsamling: {url:'Frsamlingsmte',    label:'Församlingsmöte'},
+  arsmote:    {url:'rsmte',            label:'Årsmöte'},
+  annat:      {url:'Mtesdokument',     label:'Mötesdokument'}
+};
+
+/* ---------- Hjälpfunktioner ---------- */
+function $(id){return document.getElementById(id);}
+function show(el,on){el.classList.toggle('hide',!on);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function clean(s){return String(s||'').replace(/[\\\/:*?"<>|#%~&{}]/g,'').replace(/\s+/g,' ').replace(/^[\s.]+|[\s.]+$/g,'');}
+function ext(name){var m=/\.([A-Za-z0-9]{1,6})$/.exec(name);return m?m[1].toLowerCase():'';}
+function pad(n){return (n<10?'0':'')+n;}
+function parseDate(v){ // YYYY-MM-DD
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); if(!m) return null;
+  return {y:+m[1],m:+m[2],d:+m[3],iso:v};
+}
+function encPath(p){return p.split('/').map(encodeURIComponent).join('/');}
+
+/* ---------- Inloggning (MSAL) ---------- */
+var app = new msal.PublicClientApplication({
+  auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/'+TENANT_ID,redirectUri:REDIRECT,postLogoutRedirectUri:REDIRECT},
+  cache:{cacheLocation:'sessionStorage',storeAuthStateInCookie:false}
+});
+var account = null;
+var drives = null;
+
+function getToken(){
+  var req={scopes:SCOPES,account:account};
+  return app.acquireTokenSilent(req).then(function(r){return r.accessToken;}).catch(function(){
+    return app.acquireTokenRedirect(req).then(function(){return new Promise(function(){});});
+  });
+}
+function graph(path,opts){
+  return getToken().then(function(t){
+    opts=opts||{}; opts.headers=Object.assign({'Authorization':'Bearer '+t},opts.headers||{});
+    return fetch(GRAPH+path,opts);
+  });
+}
+
+function start(){
+  app.initialize().then(function(){return app.handleRedirectPromise();}).then(function(res){
+    var accs=app.getAllAccounts();
+    account=(res&&res.account)||accs[0]||null;
+    if(!account){show($('loginView'),true);return;}
+    app.setActiveAccount(account);
+    $('whoName').textContent=account.name||account.username;
+    show($('who'),true);
+    show($('appView'),true);
+    return loadDrives();
+  }).catch(function(e){
+    show($('loginView'),true);
+    $('loginMsg').appendChild(msgNode('e','Inloggningen misslyckades. Försök igen. ('+(e&&e.errorCode?e.errorCode:'okänt fel')+')'));
+  });
+}
+$('loginBtn').onclick=function(){app.loginRedirect({scopes:SCOPES});};
+$('logoutBtn').onclick=function(){app.logoutRedirect({account:account});};
+
+function msgNode(kind,text){var d=el('div','msg '+kind,text);return d;}
+
+/* ---------- Hitta biblioteken ---------- */
+function loadDrives(){
+  return graph('/sites/'+SITE_HOST+':'+SITE_PATH).then(function(r){
+    if(!r.ok) throw new Error('site '+r.status);
+    return r.json();
+  }).then(function(site){
+    return graph('/sites/'+site.id+'/drives?$select=id,name,webUrl').then(function(r){
+      if(!r.ok) throw new Error('drives '+r.status);
+      return r.json();
+    });
+  }).then(function(j){
+    drives={};
+    (j.value||[]).forEach(function(d){
+      var last=decodeURIComponent(d.webUrl.split('/').pop());
+      Object.keys(LIBS).forEach(function(k){ if(last===LIBS[k].url) drives[k]=d.id; });
+    });
+    var missing=Object.keys(LIBS).filter(function(k){return !drives[k];});
+    if(missing.length){
+      $('types').insertAdjacentElement('afterend',msgNode('e','Jag hittar inte alla mappar (saknas: '+missing.map(function(k){return LIBS[k].label;}).join(', ')+'). Du kanske saknar behörighet. Kontakta Mats.'));
+    }
+  }).catch(function(e){
+    $('types').insertAdjacentElement('afterend',msgNode('e','Jag kommer inte åt dokumentmapparna just nu. Kontrollera att du är inloggad med rätt konto, eller kontakta Mats. ('+e.message+')'));
+  });
+}
+
+/* ---------- Formulär ---------- */
+var typ=null, items=[];  // items: {file, role, desc, status, name, path, el}
+
+function currentType(){var r=document.querySelector('input[name=typ]:checked');return r?r.value:null;}
+
+document.querySelectorAll('input[name=typ]').forEach(function(r){
+  r.onchange=function(){
+    typ=currentType();
+    document.querySelectorAll('#types label').forEach(function(l){l.classList.toggle('on',l.querySelector('input').checked);});
+    var meeting=(typ!=='annat');
+    show($('detailsCard'),true); show($('filesCard'),true); show($('doneCard'),false);
+    show($('nrWrap'),meeting); show($('descWrap'),!meeting);
+    $('fileHint').textContent=meeting
+      ? 'Protokollet ska vara en PDF. Bilagor (också PDF) får du med genom att släppa flera filer samtidigt.'
+      : 'Alla vanliga filtyper går bra.';
+    refresh();
+  };
+});
+['nr','datum','beskr'].forEach(function(id){$(id).addEventListener('input',refresh);});
+
+/* Namnregler enligt HMK:s struktur */
+function plan(){
+  var t=typ, d=parseDate($('datum').value), nr=parseInt($('nr').value,10);
+  var res={ok:false,lib:t,folder:'',names:[],err:''};
+  if(!t||!d) return res;
+  var year=d.y, dateText=d.d+' '+MONTHS[d.m-1]+' '+d.y;
+  if(t==='annat'){
+    var desc=clean($('beskr').value);
+    res.dirParts=[String(year)];
+    res.ok=true; res.descMissing=!desc; res.desc=desc; res.dateIso=d.iso;
+    res.nameFor=function(it){
+      var dd=clean(it.desc||desc); if(!dd) return '';
+      return d.iso+' '+dd+(ext(it.file.name)?'.'+ext(it.file.name):'');
+    };
+    return res;
+  }
+  if(!(nr>0)) return res;
+  var base;
+  if(t==='styrelse'){ base='Nr '+nr+' prot styrelsen '+dateText; res.dirParts=['Styrelsemöte',String(year),base]; }
+  else if(t==='forsamling'){ base='Nr '+nr+' församlingsmöte '+dateText; res.dirParts=[String(year)]; }
+  else { base='Nr '+nr+' årsmöte '+dateText; res.dirParts=[String(year)]; }
+  res.base=base; res.ok=true;
+  res.nameFor=function(it,idx){
+    if(it.role==='protokoll') return base+'.pdf';
+    return 'Bilaga '+idx+' - '+base+'.pdf';
+  };
+  return res;
+}
+
+/* ---------- Filer ---------- */
+var drop=$('drop'), picker=$('picker');
+drop.onclick=function(){picker.click();};
+drop.onkeydown=function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();picker.click();}};
+['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
+['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove('over');});});
+drop.addEventListener('drop',function(e){addFiles(e.dataTransfer.files);});
+picker.onchange=function(){addFiles(picker.files);picker.value='';};
+
+function addFiles(list){
+  Array.prototype.forEach.call(list,function(f){
+    var meeting=(typ!=='annat');
+    var hasProt=items.some(function(i){return i.role==='protokoll';});
+    items.push({file:f,role:meeting?(hasProt?'bilaga':'protokoll'):'annat',desc:'',status:'ny',name:''});
+  });
+  refresh();
+}
+
+function refresh(){
+  var p=plan();
+  var meeting=(typ!=='annat');
+  var bil=0, protCount=0, problems=[];
+  var box=$('files'); box.textContent='';
+  items.forEach(function(it,i){
+    var n='';
+    if(p.ok){
+      if(meeting){
+        if(it.role==='bilaga'){bil++; n=p.nameFor(it,bil);} else {protCount++; n=p.nameFor(it);}
+      } else n=p.nameFor(it);
+    }
+    it.name=n;
+    var card=el('div','file');
+    var top=el('div','top');
+    top.appendChild(el('div','orig','Din fil: '+it.file.name+' ('+Math.max(1,Math.round(it.file.size/1024))+' kB)'));
+    var rm=el('button','rm','Ta bort'); rm.type='button';
+    rm.onclick=function(){items.splice(i,1);refresh();};
+    if(it.status!=='klar') top.appendChild(rm);
+    card.appendChild(top);
+    if(meeting){
+      var sel=document.createElement('select');
+      [['protokoll','Protokoll'],['bilaga','Bilaga']].forEach(function(o){var op=el('option',null,o[1]);op.value=o[0];if(it.role===o[0])op.selected=true;sel.appendChild(op);});
+      sel.onchange=function(){it.role=sel.value;refresh();};
+      sel.style.marginTop='8px';
+      if(it.status!=='klar') card.appendChild(sel);
+      if(ext(it.file.name)!=='pdf'){card.appendChild(el('div','st err','Måste vara en PDF-fil.'));problems.push('pdf');}
+    } else if(it.status!=='klar'){
+      var inp=document.createElement('input'); inp.type='text'; inp.maxLength=80;
+      inp.placeholder='Egen beskrivning för just den här filen (annars används beskrivningen ovan)';
+      inp.value=it.desc; inp.style.marginTop='8px';
+      inp.oninput=function(){it.desc=inp.value;var pp=plan();var nm=pp.ok?pp.nameFor(it):'';it.name=nm;nmEl.textContent=nm?'Nytt namn: '+nm:'Nytt namn: (fyll i beskrivning)';updateGo();};
+      card.appendChild(inp);
+    }
+    var nmEl=el('div','newname', n?('Nytt namn: '+n):'Nytt namn: (fyll i uppgifterna ovan)');
+    card.appendChild(nmEl);
+    var st=el('div','st');
+    if(it.status==='klar'){st.className='st ok';st.textContent='Uppladdad.';}
+    else if(it.status==='fel'){st.className='st err';st.textContent=it.err||'Något gick fel.';}
+    else if(it.status==='finns'){
+      st.className='st err'; st.textContent='Filen finns redan på den platsen. ';
+      var rep=el('button','rm','Ersätt den befintliga filen'); rep.type='button';
+      rep.onclick=function(){it.status='ny';it.replace=true;it.err='';refresh();};
+      st.appendChild(rep);
+    } else if(it.status==='laddar'){st.textContent='Laddar upp…';}
+    card.appendChild(st);
+    box.appendChild(card);
+  });
+  if(meeting && protCount>1){$('msg').textContent='';$('msg').appendChild(msgNode('e','Du har valt fler än ett protokoll. Ändra de extra filerna till "Bilaga".'));}
+  else $('msg').textContent='';
+  // Mål
+  var d=$('dest');
+  if(p.ok && items.length){
+    var parts=[LIBS[typ].label].concat(p.dirParts);
+    d.textContent='Sparas i: '+parts.join(' › ');
+    show(d,true);
+  } else show(d,false);
+  window.__prob=problems.length||(meeting&&protCount>1)||(meeting&&items.length&&protCount===0);
+  updateGo();
+}
+
+function updateGo(){
+  var p=plan();
+  var ready = p.ok && items.length>0 && !window.__prob && drives && drives[typ]
+    && items.every(function(i){return i.name;})
+    && items.some(function(i){return i.status==='ny';});
+  $('goBtn').disabled=!ready;
+}
+
+/* ---------- Uppladdning ---------- */
+function uploadSmall(driveId,path,file,behavior){
+  return getToken().then(function(t){
+    return fetch(GRAPH+'/drives/'+driveId+'/root:/'+encPath(path)+':/content?@microsoft.graph.conflictBehavior='+behavior,
+      {method:'PUT',headers:{'Authorization':'Bearer '+t,'Content-Type':file.type||'application/octet-stream'},body:file});
+  });
+}
+function uploadLarge(driveId,path,file,behavior){
+  return graph('/drives/'+driveId+'/root:/'+encPath(path)+':/createUploadSession',
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':behavior}})})
+  .then(function(r){
+    if(!r.ok) return r;
+    return r.json().then(function(s){
+      var CH=3276800, pos=0, size=file.size;
+      function next(){
+        var end=Math.min(pos+CH,size);
+        return fetch(s.uploadUrl,{method:'PUT',headers:{'Content-Range':'bytes '+pos+'-'+(end-1)+'/'+size},body:file.slice(pos,end)})
+          .then(function(rr){
+            if(rr.status===200||rr.status===201) return rr;
+            if(rr.status===202){pos=end;return next();}
+            return rr;
+          });
+      }
+      return next();
+    });
+  });
+}
+function errText(r){
+  if(r.status===403||r.status===401) return 'Du har inte behörighet att spara här. Kontakta Mats.';
+  if(r.status===409) return 'Filen finns redan.';
+  if(r.status===413) return 'Filen är för stor.';
+  return 'Uppladdningen misslyckades (fel '+r.status+').';
+}
+
+$('goBtn').onclick=function(){
+  var p=plan(); if(!p.ok) return;
+  $('goBtn').disabled=true;
+  var driveId=drives[typ];
+  var pend=items.filter(function(i){return i.status==='ny';});
+  var firstProtUrl=null, protName=null;
+  var chain=Promise.resolve();
+  pend.forEach(function(it){
+    chain=chain.then(function(){
+      it.status='laddar'; refresh();
+      var path=p.dirParts.concat([it.name]).join('/');
+      var behavior=it.replace?'replace':'fail';
+      var fn=it.file.size<4*1024*1024?uploadSmall:uploadLarge;
+      return fn(driveId,path,it.file,behavior).then(function(r){
+        if(r.ok){
+          return r.json().then(function(j){
+            it.status='klar'; it.url=j.webUrl;
+            if(it.role==='protokoll'){firstProtUrl=j.webUrl;protName=it.name.replace(/\.pdf$/i,'');}
+          });
+        }
+        if(r.status===409){it.status='finns';}
+        else{it.status='fel';it.err=errText(r);}
+      }).catch(function(){it.status='fel';it.err='Nätverksfel. Försök igen.';});
+    });
+  });
+  chain.then(function(){
+    refresh();
+    var allOk=items.length>0&&items.every(function(i){return i.status==='klar';});
+    if(allOk){
+      show($('filesCard'),false); show($('detailsCard'),false);
+      show($('doneCard'),true);
+      var parts=[LIBS[typ].label].concat(p.dirParts);
+      $('doneText').textContent=items.length+(items.length===1?' fil':' filer')+' sparade i: '+parts.join(' › ');
+      var mb=$('mailBox');
+      if(firstProtUrl){
+        var subj='Justerat protokoll: '+protName;
+        var body='Hej!\n\nHär kommer protokollet från '+protName.replace(/^Nr \d+ /,'')+'.\n\nDet finns även här (inloggning krävs):\n'+firstProtUrl+'\n\nVänliga hälsningar\n'+(account&&account.name?account.name:'');
+        $('mailBtn').href='mailto:'+BOARD_MAIL+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(body);
+        show(mb,true);
+      } else show(mb,false);
+      window.scrollTo(0,0);
+    } else {
+      var left=items.filter(function(i){return i.status!=='klar';}).length;
+      $('msg').textContent=''; $('msg').appendChild(msgNode('e',left+' fil(er) blev inte uppladdade. Se meddelandet vid respektive fil.'));
+      updateGo();
+    }
+  });
+};
+
+$('againBtn').onclick=function(){
+  items=[]; $('nr').value=''; $('datum').value=''; $('beskr').value='';
+  document.querySelectorAll('input[name=typ]').forEach(function(r){r.checked=false;});
+  document.querySelectorAll('#types label').forEach(function(l){l.classList.remove('on');});
+  typ=null; show($('doneCard'),false); show($('detailsCard'),false); show($('filesCard'),false);
+  refresh();
+};
+
+start();
+})();
+</script>
+</body>
+</html>
