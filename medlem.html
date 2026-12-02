@@ -132,7 +132,7 @@
 <body>
 <div id="lg"><img src="HMK-Logo_white.png" alt="HMK"><h2>Församlingsmedlem</h2><input type="password" id="pw" placeholder="Lösenord" onkeydown="if(event.key==='Enter')go()"><button onclick="go()">Logga in</button><div id="err"></div><a href="start.html">← Till startsidan</a></div>
 <script>const K='hmk_medlem';async function sha(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function go(){if(await sha(document.getElementById('pw').value.trim())==='8fa8c2ecf153071e841ab5b2e4dd98f39ccdddc90b69c4dd82d68a7588b876fa'){sessionStorage.setItem(K,'1');document.getElementById('lg').style.display='none'}else{document.getElementById('err').textContent='Fel lösenord, försök igen.';document.getElementById('pw').value=''}}
+async function go(){if(await sha(document.getElementById('pw').value.trim())==='24261e4a258168a94096aa2efe4134b0fe6b7668b87e1f87fbf82169cbac80e1'){sessionStorage.setItem(K,'1');document.getElementById('lg').style.display='none'}else{document.getElementById('err').textContent='Fel lösenord, försök igen.';document.getElementById('pw').value=''}}
 if(sessionStorage.getItem(K)==='1')document.getElementById('lg').style.display='none';</script>
 
 <div class="header">
