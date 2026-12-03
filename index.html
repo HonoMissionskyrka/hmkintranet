@@ -391,9 +391,14 @@ function parseRender(xml,elId,src,max){
   }catch(e){document.getElementById(elId).innerHTML='<p class="ne">Kunde inte hämta nyheter.</p>';}
 }
 function fetchRSS(url,elId,src,max){
-  fetch(PROXY+encodeURIComponent(url))
-    .then(r=>r.text())
-    .then(d=>parseRender(d,elId,src,max))
+  fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url))
+    .then(r=>r.json())
+    .then(j=>{
+      if(j.status!=='ok'||!j.items||!j.items.length)throw new Error();
+      const e=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      const xml='<rss><channel>'+j.items.slice(0,max).map(i=>'<item><title>'+e(i.title)+'</title><link>'+e(i.link)+'</link><pubDate>'+e(i.pubDate?i.pubDate.replace(' ','T')+'Z':'')+'</pubDate></item>').join('')+'</channel></rss>';
+      parseRender(xml,elId,src,max);
+    })
     .catch(()=>{document.getElementById(elId).innerHTML='<p class="ne">Kunde inte hämta nyheter.</p>';});
 }
 // Uppdatera webcam var 60:e sekund
@@ -401,7 +406,7 @@ setInterval(()=>{const img=document.getElementById('webcamImg');if(img)img.src='
 
 
 const icalUrl='https://www.honomissionskyrka.se/?post_type=tribe_events&ical=1&eventDisplay=list';
-fetch(PROXY+encodeURIComponent(icalUrl))
+fetch('https://r.jina.ai/'+icalUrl)
   .then(r=>r.text())
   .then(ical=>{
     const events=[];
