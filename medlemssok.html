@@ -381,6 +381,13 @@ function tolka(text){
     r.arFran=r.arTill=+m[1]; r.delar.push('födda '+m[1]);
   }
 
+  // --- Jämna födelsedagar: "fyller jämt i år" = 10, 20, 30 ... år ---
+  if(ta(re('(?:jämt|jämnt|jämna|jämn|runda)'))){
+    const nasta=/nästa år|nasta ar/.test(q);
+    r.jamnt=idag.getFullYear()+(nasta?1:0);
+    r.delar.push('som fyller jämt (10, 20, 30 ...) '+(nasta?'nästa år':'i år')+' ('+r.jamnt+')');
+  }
+
   // --- Månad ---
   for(let i=0;i<12;i++){
     const rx=re('(?:'+manader[i]+'|'+manKort[i]+')');
@@ -411,7 +418,7 @@ function tolka(text){
     return {okand:okanda[0]};
   }
 
-  const nagot = r.min!==null||r.max!==null||r.manad!==null||r.arFran!==null||r.namn||r.riktning;
+  const nagot = r.min!==null||r.max!==null||r.manad!==null||r.arFran!==null||r.namn||r.riktning||r.jamnt;
   if(!nagot && r.typ==='lista') return null;   // "hur många" och "medelålder" duger utan filter
   return r;
 }
@@ -423,6 +430,7 @@ function kor(r){
     if(r.manad!==null && p.manad!==r.manad) return false;
     if(r.arFran!==null && (p.ar<r.arFran||p.ar>r.arTill)) return false;
     if(r.namn && p.sok.indexOf(r.namn)===-1) return false;
+    if(r.jamnt){ const jb=r.jamnt-p.ar; if(jb<=0||jb%10!==0) return false; }
     return true;
   });
   if(r.riktning){
@@ -496,6 +504,7 @@ const exempelFragor=[
   'hur många tonåringar?',
   'de 5 yngsta',
   'vilka fyller år i oktober?',
+  'vem fyller jämt i år?',
   'alla som heter Andersson',
   'födda på 70-talet',
   'pensionärer',
