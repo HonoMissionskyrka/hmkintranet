@@ -257,6 +257,14 @@ if(sessionStorage.getItem(K)==='1')document.getElementById('lg').style.display='
         <div class="ch"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>Sändaren</span></div>
         <div class="cb" id="sandarenNews"><p class="loading">Hämtar nyheter...</p></div>
       </div>
+      <div class="card">
+        <div class="ch"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>Världen idag</span></div>
+        <div class="cb" id="viNews"><p class="loading">Hämtar nyheter...</p></div>
+      </div>
+      <div class="card">
+        <div class="ch"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg><span>Hemmets Vän</span></div>
+        <div class="cb" id="hvNews"><p class="loading">Hämtar nyheter...</p></div>
+      </div>
     </div>
 
   </div>
@@ -461,6 +469,8 @@ fetchRSS('https://www.dn.se/rss','gpNews','DN',4);
 fetchRSS('https://www.svt.se/nyheter/lokalt/vast/rss.xml','svtNews','SVT Väst',4);
 fetchRSS('https://www.dagen.se/arc/outboundfeeds/rss/','dagenNews','Dagen',4);
 fetchRSS('https://sandaren.se/feed','sandarenNews','Sändaren',4);
+fetchRSS('https://www.varldenidag.se/nyheter?lab_viewport=rss','viNews','Världen idag',4);
+fetchRSS('https://www.hemmetsvan.se/nyheter?lab_viewport=rss','hvNews','Hemmets Vän',4);
 
 </script>
 <script>
