@@ -445,6 +445,7 @@ function kor(r){
 ----------------------------------------------------------------- */
 const el=id=>document.getElementById(id);
 let aktuell=[], sortering={falt:'namn',fallande:false};
+let jamntAr=null, jamntSort=false;
 
 function beskriv(r){
   return r.delar.length ? r.delar.join(', ') : 'alla medlemmar';
@@ -493,7 +494,7 @@ function rita(){
       '<td class="namn">'+p.namn+(p.dagar===0?'<span class="flagga">fyller i dag</span>':'')+'</td>'+
       '<td class="alder">'+p.alder+' år</td>'+
       '<td class="datum">'+datumText(p.datum)+' '+p.ar+'</td>'+
-      '<td class="nasta">'+nastaText(p.dagar)+(p.dagar>0?' — fyller '+(p.alder+1):'')+'</td>'+
+      '<td class="nasta">'+(jamntAr?('fyller <b>'+(jamntAr-p.ar)+'</b> år, '+datumText(p.datum)+' '+jamntAr):nastaText(p.dagar)+(p.dagar>0?' — fyller '+(p.alder+1):''))+'</td>'+
     '</tr>').join('');
 }
 
@@ -544,6 +545,9 @@ function fraga(text,skrivIRutan){
 
   svar.classList.remove('miss');
   aktuell=kor(r);
+  jamntAr=r.jamnt||null;
+  if(r.jamnt){ sortering={falt:'datum',fallande:false}; jamntSort=true; }
+  else if(jamntSort){ sortering={falt:'namn',fallande:false}; jamntSort=false; }
   el('mening').innerHTML=svaraMening(r,aktuell);
 
   const extra=[];
