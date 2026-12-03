@@ -595,11 +595,11 @@ el('lasKnapp').addEventListener('click',()=>lasUpp(el('lasOrd').value));
 el('lasOrd').addEventListener('keydown',e=>{ if(e.key==='Enter') lasUpp(el('lasOrd').value); });
 
 // Redan upplåst i den här fliken?
-try{
+setTimeout(()=>{ try{
   const sparad=sessionStorage.getItem('hmk_medlemmar');
   if(sparad){ medlemmar=JSON.parse(sparad); starta(); }
   else el('lasOrd').focus();
-}catch(e){ el('lasOrd').focus(); }
+}catch(e){ el('lasOrd').focus(); } },0);
 
 function starta(){
   byggBas();
