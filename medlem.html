@@ -533,7 +533,7 @@ const bdMembers=[{"f":"Alice","e":"Abrahamsson","d":"2004-10-24"},{"f":"Birgitta
       return `<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 15px;border-bottom:0.5px solid #f0ede8;background:${bg};">
         <div>
           <div style="font-size:12px;font-weight:500;color:#282626;">${m.f} ${m.e}</div>
-          <div style="font-size:10px;color:#AAACA0;">${fmtDate(m.d)} — fyller ${nextAge} år</div>
+          <div style="font-size:10px;color:#AAACA0;">${fmtDate(m.d)}${m.d.slice(0,4)==='0000'?'':' — fyller '+nextAge+' år'}</div>
         </div>
         <div style="font-size:10px;font-weight:600;color:${dayCol};text-align:right;min-width:52px;">${daysTxt}</div>
       </div>`;
