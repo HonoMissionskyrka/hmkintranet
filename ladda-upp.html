@@ -91,6 +91,7 @@
         <label><input type="radio" name="typ" value="forsamling">Församlingsmöte<small>Protokoll, med bilagor</small></label>
         <label><input type="radio" name="typ" value="arsmote">Årsmöte<small>Protokoll, med bilagor</small></label>
         <label><input type="radio" name="typ" value="annat">Annat styrelsedokument<small>Till exempel inbjudan eller underlag</small></label>
+        <label><input type="radio" name="typ" value="fritt">Valfri plats<small>Välj webbplats, bibliotek och mapp själv</small></label>
       </div>
     </div>
 
@@ -111,6 +112,18 @@
         <input type="text" id="beskr" maxlength="80" placeholder="Till exempel Kallelse till årsmöte">
         <div class="hint">Skriv kort. Tecknen / \ : * ? " &lt; &gt; | # % tas bort automatiskt.</div>
       </div>
+    </div>
+
+    <div class="card hide" id="placeCard">
+      <h2>2) Välj plats</h2>
+      <label for="siteSel">Webbplats</label>
+      <select id="siteSel"><option value="">Välj…</option></select>
+      <label for="libSel">Bibliotek</label>
+      <select id="libSel" disabled><option value="">Välj webbplats först</option></select>
+      <div id="folderSels"></div>
+      <label for="newFolder">Ny mapp (valfritt)</label>
+      <input type="text" id="newFolder" maxlength="80" placeholder="Fyll bara i om en ny mapp ska skapas på platsen ovan">
+      <div class="hint" id="placeHint">Du kan bara spara där du har behörighet. Filens namn skrivs utan å, ä och ö och med understreck mellan orden.</div>
     </div>
 
     <div class="card hide" id="filesCard">
@@ -176,6 +189,12 @@ function parseDate(v){ // YYYY-MM-DD
   var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||''); if(!m) return null;
   return {y:+m[1],m:+m[2],d:+m[3],iso:v};
 }
+function niceName(s){
+  s=String(s||'').replace(/[åä]/g,'a').replace(/[ÅÄ]/g,'A').replace(/ö/g,'o').replace(/Ö/g,'O').replace(/ø/g,'o').replace(/Ø/g,'O').replace(/æ/g,'ae').replace(/Æ/g,'Ae');
+  s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9\-]+/g,'_').replace(/_*-_*/g,'-').replace(/^[_\-]+|[_\-]+$/g,'').slice(0,80).replace(/[_\-]+$/,'');
+  return s?s.charAt(0).toUpperCase()+s.slice(1):'';
+}
+function libLabel(){return typ==='fritt'?((fr.siteName||'')+' › '+(fr.libName||'')):LIBS[typ].label;}
 function encPath(p){return p.split('/').map(encodeURIComponent).join('/');}
 
 /* ---------- Inloggning (MSAL) ---------- */
@@ -253,8 +272,8 @@ document.querySelectorAll('input[name=typ]').forEach(function(r){
   r.onchange=function(){
     typ=currentType();
     document.querySelectorAll('#types label').forEach(function(l){l.classList.toggle('on',l.querySelector('input').checked);});
-    var meeting=(typ!=='annat');
-    show($('detailsCard'),true); show($('filesCard'),true); show($('doneCard'),false);
+    var meeting=(typ!=='annat'&&typ!=='fritt');
+    show($('detailsCard'),typ!=='fritt'); show($('placeCard'),typ==='fritt'); show($('filesCard'),true); show($('doneCard'),false);
     show($('nrWrap'),meeting); show($('descWrap'),!meeting);
     $('fileHint').textContent=meeting
       ? 'Protokollet ska vara en PDF. Bilagor (också PDF) får du med genom att släppa flera filer samtidigt.'
@@ -268,6 +287,13 @@ document.querySelectorAll('input[name=typ]').forEach(function(r){
 function plan(){
   var t=typ, d=parseDate($('datum').value), nr=parseInt($('nr').value,10);
   var res={ok:false,lib:t,folder:'',names:[],err:''};
+  if(t==='fritt'){
+    var nf=clean($('newFolder').value);
+    res.dirParts=fr.path.concat(nf?[nf]:[]);
+    res.ok=!!fr.drive;
+    res.nameFor=function(it){var b=niceName(it.desc); return b?b+(ext(it.file.name)?'.'+ext(it.file.name):''):'';};
+    return res;
+  }
   if(!t||!d) return res;
   var year=d.y, dateText=d.d+' '+MONTHS[d.m-1]+' '+d.y;
   if(t==='annat'){
@@ -304,7 +330,7 @@ picker.onchange=function(){addFiles(picker.files);picker.value='';};
 
 function addFiles(list){
   Array.prototype.forEach.call(list,function(f){
-    var meeting=(typ!=='annat');
+    var meeting=(typ!=='annat'&&typ!=='fritt');
     var hasProt=items.some(function(i){return i.role==='protokoll';});
     items.push({file:f,role:meeting?(hasProt?'bilaga':'protokoll'):'annat',desc:'',status:'ny',name:''});
   });
@@ -313,11 +339,12 @@ function addFiles(list){
 
 function refresh(){
   var p=plan();
-  var meeting=(typ!=='annat');
+  var meeting=(typ!=='annat'&&typ!=='fritt');
   var bil=0, protCount=0, problems=[];
   var box=$('files'); box.textContent='';
   items.forEach(function(it,i){
     var n='';
+    if(typ==='fritt' && !it.inited){it.inited=true;it.desc=it.file.name.replace(/\.[^.]*$/,'').replace(/_+/g,' ');}
     if(p.ok){
       if(meeting){
         if(it.role==='bilaga'){bil++; n=p.nameFor(it,bil);} else {protCount++; n=p.nameFor(it);}
@@ -340,7 +367,7 @@ function refresh(){
       if(ext(it.file.name)!=='pdf'){card.appendChild(el('div','st err','Måste vara en PDF-fil.'));problems.push('pdf');}
     } else if(it.status!=='klar'){
       var inp=document.createElement('input'); inp.type='text'; inp.maxLength=80;
-      inp.placeholder='Egen beskrivning för just den här filen (annars används beskrivningen ovan)';
+      inp.placeholder=(typ==='fritt')?'Dokumentets namn (å, ä, ö och specialtecken byts automatiskt)':'Egen beskrivning för just den här filen (annars används beskrivningen ovan)';
       inp.value=it.desc; inp.style.marginTop='8px';
       inp.oninput=function(){it.desc=inp.value;var pp=plan();var nm=pp.ok?pp.nameFor(it):'';it.name=nm;nmEl.textContent=nm?'Nytt namn: '+nm:'Nytt namn: (fyll i beskrivning)';updateGo();};
       card.appendChild(inp);
@@ -364,7 +391,7 @@ function refresh(){
   // Mål
   var d=$('dest');
   if(p.ok && items.length){
-    var parts=[LIBS[typ].label].concat(p.dirParts);
+    var parts=[libLabel()].concat(p.dirParts);
     d.textContent='Sparas i: '+parts.join(' › ');
     show(d,true);
   } else show(d,false);
@@ -374,7 +401,7 @@ function refresh(){
 
 function updateGo(){
   var p=plan();
-  var ready = p.ok && items.length>0 && !window.__prob && drives && drives[typ]
+  var ready = p.ok && items.length>0 && !window.__prob && (typ==='fritt'?fr.drive:(drives && drives[typ]))
     && items.every(function(i){return i.name;})
     && items.some(function(i){return i.status==='ny';});
   $('goBtn').disabled=!ready;
@@ -417,7 +444,7 @@ function errText(r){
 $('goBtn').onclick=function(){
   var p=plan(); if(!p.ok) return;
   $('goBtn').disabled=true;
-  var driveId=drives[typ];
+  var driveId=(typ==='fritt'?fr.drive:drives[typ]);
   var pend=items.filter(function(i){return i.status==='ny';});
   var firstProtUrl=null, protName=null;
   var chain=Promise.resolve();
@@ -443,9 +470,9 @@ $('goBtn').onclick=function(){
     refresh();
     var allOk=items.length>0&&items.every(function(i){return i.status==='klar';});
     if(allOk){
-      show($('filesCard'),false); show($('detailsCard'),false);
+      show($('filesCard'),false); show($('detailsCard'),false); show($('placeCard'),false);
       show($('doneCard'),true);
-      var parts=[LIBS[typ].label].concat(p.dirParts);
+      var parts=[libLabel()].concat(p.dirParts);
       $('doneText').textContent=items.length+(items.length===1?' fil':' filer')+' sparade i: '+parts.join(' › ');
       var mb=$('mailBox');
       if(firstProtUrl){
@@ -464,12 +491,82 @@ $('goBtn').onclick=function(){
 };
 
 $('againBtn').onclick=function(){
-  items=[]; $('nr').value=''; $('datum').value=''; $('beskr').value='';
+  items=[]; $('nr').value=''; $('datum').value=''; $('beskr').value=''; $('newFolder').value='';
   document.querySelectorAll('input[name=typ]').forEach(function(r){r.checked=false;});
   document.querySelectorAll('#types label').forEach(function(l){l.classList.remove('on');});
-  typ=null; show($('doneCard'),false); show($('detailsCard'),false); show($('filesCard'),false);
+  typ=null; show($('doneCard'),false); show($('detailsCard'),false); show($('placeCard'),false); show($('filesCard'),false);
   refresh();
 };
+
+/* ---------- Valfri plats ---------- */
+var SITES=[
+  {label:'Församlingsstyrelsen',path:'/sites/HMK-Forsamlingsstyrelse'},
+  {label:'Medlem',path:'/sites/HMK-Medlem'},
+  {label:'Huvudwebbplatsen',path:''},
+  {label:'Personalrådet',path:'/sites/HMK-Personalrad'}
+];
+var SYSLIBS=/^(SiteAssets|Style Library|FormServerTemplates|SitePages|PreservationHoldLibrary|Lists)$/i;
+var fr={siteName:'',drive:null,libName:'',path:[]};
+function opt(sel,v,t){var o=el('option',null,t);o.value=v;sel.appendChild(o);return o;}
+SITES.forEach(function(x,i){opt($('siteSel'),String(i),x.label);});
+
+function placeMsg(t){$('placeHint').textContent=t;}
+$('siteSel').onchange=function(){
+  var v=$('siteSel').value, L=$('libSel');
+  fr.drive=null; fr.path=[]; fr.libName=''; $('folderSels').textContent=''; L.textContent='';
+  if(v===''){opt(L,'','Välj webbplats först');L.disabled=true;refresh();return;}
+  var s=SITES[+v]; fr.siteName=s.label;
+  opt(L,'','Hämtar…'); L.disabled=true; refresh();
+  graph('/sites/'+SITE_HOST+(s.path?':'+s.path:'')).then(function(r){
+    if(!r.ok) throw new Error(r.status); return r.json();
+  }).then(function(site){
+    return graph('/sites/'+site.id+'/drives?$select=id,name,webUrl').then(function(r){
+      if(!r.ok) throw new Error(r.status); return r.json();
+    });
+  }).then(function(j){
+    L.textContent=''; opt(L,'','Välj bibliotek…');
+    (j.value||[]).forEach(function(d){
+      var last=decodeURIComponent(d.webUrl.split('/').pop());
+      if(SYSLIBS.test(last)) return;
+      var o=opt(L,d.id,d.name);
+    });
+    L.disabled=false;
+    placeMsg('Du kan bara spara där du har behörighet. Filens namn skrivs utan å, ä och ö och med understreck mellan orden.');
+  }).catch(function(e){
+    L.textContent=''; opt(L,'','Kunde inte hämta bibliotek'); L.disabled=true;
+    placeMsg('Jag kommer inte åt den webbplatsen (fel '+e.message+'). Du kanske saknar behörighet.');
+  });
+};
+$('libSel').onchange=function(){
+  var L=$('libSel'); fr.path=[]; $('folderSels').textContent='';
+  if(!L.value){fr.drive=null;fr.libName='';refresh();return;}
+  fr.drive=L.value; fr.libName=L.options[L.selectedIndex].text;
+  loadFolders(0); refresh();
+};
+function loadFolders(level){
+  var box=$('folderSels');
+  while(box.children.length>level) box.removeChild(box.lastChild);
+  var base=fr.path.length?'/root:/'+encPath(fr.path.join('/'))+':':'/root';
+  graph('/drives/'+fr.drive+base+'/children?$select=name,folder&$top=200').then(function(r){
+    if(!r.ok) throw new Error(r.status); return r.json();
+  }).then(function(j){
+    var f=(j.value||[]).filter(function(x){return x.folder;}).map(function(x){return x.name;});
+    f.sort(function(a,b){return a.localeCompare(b,'sv');});
+    if(!f.length){refresh();return;}
+    var w=el('div'); w.appendChild(el('label',null,level===0?'Mapp':'Undermapp'));
+    var sel=document.createElement('select');
+    opt(sel,'','(spara direkt här)');
+    f.forEach(function(n){opt(sel,n,n);});
+    sel.onchange=function(){
+      while(box.children.length>level+1) box.removeChild(box.lastChild);
+      fr.path=fr.path.slice(0,level);
+      if(sel.value){fr.path.push(sel.value);loadFolders(level+1);} else refresh();
+      refresh();
+    };
+    w.appendChild(sel); box.appendChild(w); refresh();
+  }).catch(function(e){placeMsg('Kunde inte läsa mapparna (fel '+e.message+').');});
+}
+$('newFolder').addEventListener('input',refresh);
 
 start();
 })();
