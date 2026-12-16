@@ -203,17 +203,32 @@ function addSummary(box,summary){
   });
 }
 
+/* Dokumentets eget datum (från filnamn/mapp), för sortering nyast först */
+function docKey(r){
+  var p; try{p=decodeURIComponent(r.url);}catch(e){p=r.url;}
+  var y=0, mo=0, d=0, m;
+  if((m=/(20\d\d)-(\d\d)-(\d\d)/.exec((r.fileName||'')+' '+p))){y=+m[1];mo=+m[2];d=+m[3];}
+  else{
+    var pm=/\/(20\d\d)\//.exec(p), nm=/(?:^|\D)(20\d\d)(?:\D|$)/.exec(r.fileName||'');
+    y=nm?+nm[1]:(pm?+pm[1]:(r.modified?new Date(r.modified).getFullYear():0));
+    var M=['jan','feb','mar','apr','maj','jun','jul','aug','sep','okt','nov','dec'];
+    var dm=/(\d{1,2})\s*\.?\s*(jan|feb|mar|apr|maj|jun|jul|aug|sep|okt|nov|dec)/i.exec(r.fileName||'');
+    if(dm){d=+dm[1];mo=M.indexOf(dm[2].toLowerCase())+1;}
+  }
+  return y*10000+mo*100+d;
+}
+
 function render(){
   var yr=$('year').value, srt=$('sort').value;
   var list=results.filter(function(r){return !yr||r.year===yr;});
-  if(srt==='new') list=list.slice().sort(function(a,b){return (b.modified||'').localeCompare(a.modified||'');});
+  if(srt==='new') list=list.slice().sort(function(a,b){return docKey(b)-docKey(a)||String(a.name).localeCompare(String(b.name));});
   var box=$('hits'); box.textContent='';
   $('count').textContent=list.length===0?'Inga träffar.':(list.length+(list.length===1?' träff':' träffar')+(results.length>=MAX_HITS?' (visar de '+MAX_HITS+' bästa)':''));
   list.forEach(function(r){
     var h=el('div','hit');
     var pm=/\/(20\d\d)\//.exec((function(){try{return decodeURIComponent(r.url);}catch(e){return r.url;}})()); var ttl=r.name+((pm&&!/(^|\D)20\d\d(\D|$)/.test(r.name))?' '+pm[1]:''); var a=el('a',null,ttl); a.href=r.url; a.target='_blank'; a.rel='noopener noreferrer';
     h.appendChild(a);
-    h.appendChild(el('div','where',(r.where?r.where+' · ':'')+'ändrad '+fmtDate(r.modified)));
+    h.appendChild(el('div','where',r.where));
     var sn=el('div','snip'); r.el=sn; renderSnip(sn,r); h.appendChild(sn);
     box.appendChild(h);
   });
