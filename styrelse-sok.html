@@ -393,7 +393,7 @@ $('sform').onsubmit=function(e){
       return {fileName:res.name||'',id:res.id,drive:(res.parentReference||{}).driveId,size:res.size||0,name:(res.name||'').replace(/\.[A-Za-z0-9]{1,5}$/,''),url:res.webUrl||'#',where:whereOf(res.webUrl||''),
         year:yearOf(res.webUrl||'',res.lastModifiedDateTime),modified:res.lastModifiedDateTime||'',summary:h.summary||'',rank:h.rank};
     });
-    fillYears(); render(); enrich(text,$('beslut').checked);
+    fillYears(); render(); enrich(text,false);
   }).catch(function(e){
     show($('resCard'),false);
     msg('e',(e.status===401||e.status===403)
