@@ -136,6 +136,15 @@
       <div class="hint" id="fileHint"></div>
       <div class="files" id="files"></div>
 
+      <div id="pdfWrap" class="hide">
+        <label for="pdfMode">Word-, Excel- och PowerPoint-filer</label>
+        <select id="pdfMode">
+          <option value="pdf">Spara bara som PDF (rekommenderas)</option>
+          <option value="both">Spara både originalfilen och en PDF</option>
+          <option value="orig">Spara bara originalfilen, ingen PDF</option>
+        </select>
+        <div class="hint">PDF görs automatiskt av Microsoft när filen laddas upp, så att det inte ligger flera olika filformat på webben.</div>
+      </div>
       <div class="dest hide" id="dest"></div>
       <div id="msg"></div>
       <button class="main" id="goBtn" type="button" disabled>Ladda upp</button>
@@ -194,6 +203,9 @@ function niceName(s){
   s=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9\-]+/g,'_').replace(/_*-_*/g,'-').replace(/^[_\-]+|[_\-]+$/g,'').slice(0,80).replace(/[_\-]+$/,'');
   return s?s.charAt(0).toUpperCase()+s.slice(1):'';
 }
+var CONV={doc:1,docx:1,xls:1,xlsx:1,ppt:1,pptx:1,odt:1,ods:1,odp:1,rtf:1};
+function isConv(e){return !!CONV[e];}
+function pdfMode(){var s=$('pdfMode');return s?s.value:'orig';}
 function libLabel(){return typ==='fritt'?((fr.siteName||'')+' › '+(fr.libName||'')):LIBS[typ].label;}
 function encPath(p){return p.split('/').map(encodeURIComponent).join('/');}
 
@@ -291,7 +303,7 @@ function plan(){
     var nf=clean($('newFolder').value);
     res.dirParts=fr.path.concat(nf?[nf]:[]);
     res.ok=!!fr.drive;
-    res.nameFor=function(it){var b=niceName(it.desc); return b?b+(ext(it.file.name)?'.'+ext(it.file.name):''):'';};
+    res.nameFor=function(it){var b=niceName(it.desc); var e=ext(it.file.name); if(isConv(e)&&pdfMode()==='pdf') e='pdf'; return b?b+(e?'.'+e:''):'';};
     return res;
   }
   if(!t||!d) return res;
@@ -372,7 +384,7 @@ function refresh(){
       inp.oninput=function(){it.desc=inp.value;var pp=plan();var nm=pp.ok?pp.nameFor(it):'';it.name=nm;nmEl.textContent=nm?'Nytt namn: '+nm:'Nytt namn: (fyll i beskrivning)';updateGo();};
       card.appendChild(inp);
     }
-    var nmEl=el('div','newname', n?('Nytt namn: '+n):'Nytt namn: (fyll i uppgifterna ovan)');
+    var nmEl=el('div','newname', n?('Nytt namn: '+n+((typ==='fritt'&&pdfMode()==='both'&&isConv(ext(it.file.name)))?' och '+n.replace(/\.[^.]*$/,'')+'.pdf':'')):'Nytt namn: (fyll i uppgifterna ovan)');
     card.appendChild(nmEl);
     var st=el('div','st');
     if(it.status==='klar'){st.className='st ok';st.textContent='Uppladdad.';}
@@ -388,6 +400,7 @@ function refresh(){
   });
   if(meeting && protCount>1){$('msg').textContent='';$('msg').appendChild(msgNode('e','Du har valt fler än ett protokoll. Ändra de extra filerna till "Bilaga".'));}
   else $('msg').textContent='';
+  show($('pdfWrap'), typ==='fritt' && items.some(function(i){return isConv(ext(i.file.name));}));
   // Mål
   var d=$('dest');
   if(p.ok && items.length){
@@ -434,6 +447,36 @@ function uploadLarge(driveId,path,file,behavior){
     });
   });
 }
+/* Ladda upp Word/Excel/PowerPoint och låt Microsoft göra en PDF */
+function convertUpload(driveId,dirParts,it,mode,fn){
+  var folder=dirParts.join('/');
+  function pth(n){return (folder?folder+'/':'')+n;}
+  var base=it.name.replace(/\.[^.]*$/,'');
+  var pdfName=base+'.pdf';
+  var tmp='_tmp_'+Date.now()+'.'+ext(it.file.name);
+  var origName=(mode==='both')?it.name:tmp;
+  var beh=(mode==='both')?(it.replace?'replace':'fail'):'rename';
+  return fn(driveId,pth(origName),it.file,beh).then(function(r){
+    if(!r.ok) return r;
+    return r.json().then(function(item){
+      return getToken().then(function(t){
+        return fetch(GRAPH+'/drives/'+driveId+'/items/'+item.id+'/content?format=pdf',{headers:{'Authorization':'Bearer '+t}});
+      }).then(function(c){
+        if(!c.ok) throw new Error('pdf '+c.status);
+        return c.blob();
+      }).then(function(blob){
+        var pf=new File([blob],pdfName,{type:'application/pdf'});
+        var f2=pf.size<4*1024*1024?uploadSmall:uploadLarge;
+        return f2(driveId,pth(pdfName),pf,it.replace?'replace':'fail');
+      }).then(function(rp){
+        var del=(mode==='pdf')?graph('/drives/'+driveId+'/items/'+item.id,{method:'DELETE'}):Promise.resolve();
+        return del.then(function(){return rp;});
+      });
+    });
+  }).catch(function(e){
+    return {ok:false,status:0,json:function(){return Promise.resolve({});}};
+  });
+}
 function errText(r){
   if(r.status===403||r.status===401) return 'Du har inte behörighet att spara här. Kontakta Mats.';
   if(r.status===409) return 'Filen finns redan.';
@@ -454,7 +497,9 @@ $('goBtn').onclick=function(){
       var path=p.dirParts.concat([it.name]).join('/');
       var behavior=it.replace?'replace':'fail';
       var fn=it.file.size<4*1024*1024?uploadSmall:uploadLarge;
-      return fn(driveId,path,it.file,behavior).then(function(r){
+      var conv=(typ==='fritt'&&isConv(ext(it.file.name))&&pdfMode()!=='orig');
+      var job=conv?convertUpload(driveId,p.dirParts,it,pdfMode(),fn):fn(driveId,path,it.file,behavior);
+      return job.then(function(r){
         if(r.ok){
           return r.json().then(function(j){
             it.status='klar'; it.url=j.webUrl;
@@ -567,6 +612,7 @@ function loadFolders(level){
   }).catch(function(e){placeMsg('Kunde inte läsa mapparna (fel '+e.message+').');});
 }
 $('newFolder').addEventListener('input',refresh);
+$('pdfMode').addEventListener('change',refresh);
 
 /* ---------- Två lägen: styrelse / valfri plats ---------- */
 var MODE='styrelse';
@@ -582,7 +628,7 @@ try{
   var r=document.querySelector('input[value=fritt]');
   if(MODE==='fritt'){
     h1.textContent='Ladda upp annat dokument'; lh.textContent='Ladda upp annat dokument';
-    lead.textContent='Välj webbplats, bibliotek och mapp, och släpp sedan filen. Filens namn skrivs utan å, ä och ö, med understreck mellan orden. Du ser namn och plats innan du trycker på Ladda upp. Du kan bara spara där du har behörighet. För styrelseprotokoll använder du i stället rutan Ladda upp styrelsedokument på styrelsesidan.';
+    lead.textContent='Välj webbplats, bibliotek och mapp, och släpp sedan filen. Filens namn skrivs utan å, ä och ö, med understreck mellan orden. Du ser namn och plats innan du trycker på Ladda upp. Word-, Excel- och PowerPoint-filer sparas som PDF om du inte väljer något annat. Du kan bara spara där du har behörighet. För styrelseprotokoll använder du i stället rutan Ladda upp styrelsedokument på styrelsesidan.';
     $('types').parentNode.classList.add('hide');
     document.querySelector('#placeCard h2').textContent='1) Välj plats';
     document.querySelector('#filesCard h2').textContent='2) Filer';
