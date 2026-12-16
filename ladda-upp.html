@@ -568,6 +568,33 @@ function loadFolders(level){
 }
 $('newFolder').addEventListener('input',refresh);
 
+/* ---------- Två lägen: styrelse / valfri plats ---------- */
+var MODE='styrelse';
+try{
+  var hh=location.hash;
+  if(hh==='#fritt'){sessionStorage.setItem('hmkMode','fritt');}
+  else if(!/code=|state=|error=|client_info=/.test(hh)){sessionStorage.setItem('hmkMode','styrelse');}
+  MODE=sessionStorage.getItem('hmkMode')||'styrelse';
+}catch(e){MODE=(location.hash==='#fritt')?'fritt':'styrelse';}
+(function(){
+  var h1=document.querySelector('#appView h1'), lead=document.querySelector('#appView .lead');
+  var lh=document.querySelector('#loginView h1');
+  var r=document.querySelector('input[value=fritt]');
+  if(MODE==='fritt'){
+    h1.textContent='Ladda upp annat dokument'; lh.textContent='Ladda upp annat dokument';
+    lead.textContent='Välj webbplats, bibliotek och mapp, och släpp sedan filen. Filens namn skrivs utan å, ä och ö, med understreck mellan orden. Du ser namn och plats innan du trycker på Ladda upp. Du kan bara spara där du har behörighet. För styrelseprotokoll använder du i stället rutan Ladda upp styrelsedokument på styrelsesidan.';
+    $('types').parentNode.classList.add('hide');
+    document.querySelector('#placeCard h2').textContent='1) Välj plats';
+    document.querySelector('#filesCard h2').textContent='2) Filer';
+    r.checked=true; r.onchange();
+    $('againBtn').addEventListener('click',function(){setTimeout(function(){r.checked=true;r.onchange();},0);});
+  } else {
+    r.parentNode.classList.add('hide');
+    h1.textContent='Ladda upp styrelsedokument'; lh.textContent='Ladda upp styrelsedokument';
+    lead.textContent='Så här gör du: 1) Välj vad du ska ladda upp. 2) Fyll i protokollets nummer och mötesdatum. 3) Dra in protokollet (PDF), och bilagor om det finns. Sidan döper filerna och lägger dem på rätt plats i styrelsens SharePoint. Du ser namn och plats innan du trycker på Ladda upp.';
+  }
+})();
+
 start();
 })();
 </script>
