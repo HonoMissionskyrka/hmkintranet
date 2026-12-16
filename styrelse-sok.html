@@ -211,7 +211,7 @@ function render(){
   $('count').textContent=list.length===0?'Inga träffar.':(list.length+(list.length===1?' träff':' träffar')+(results.length>=MAX_HITS?' (visar de '+MAX_HITS+' bästa)':''));
   list.forEach(function(r){
     var h=el('div','hit');
-    var a=el('a',null,r.name); a.href=r.url; a.target='_blank'; a.rel='noopener noreferrer';
+    var pm=/\/(20\d\d)\//.exec((function(){try{return decodeURIComponent(r.url);}catch(e){return r.url;}})()); var ttl=r.name+((pm&&!/(^|\D)20\d\d(\D|$)/.test(r.name))?' '+pm[1]:''); var a=el('a',null,ttl); a.href=r.url; a.target='_blank'; a.rel='noopener noreferrer';
     h.appendChild(a);
     h.appendChild(el('div','where',(r.where?r.where+' · ':'')+'ändrad '+fmtDate(r.modified)));
     var sn=el('div','snip'); r.el=sn; renderSnip(sn,r); h.appendChild(sn);
