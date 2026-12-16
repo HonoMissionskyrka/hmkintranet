@@ -391,9 +391,9 @@ function refresh(){
     if(it.status==='klar'){st.className='st ok';st.textContent='Uppladdad.';}
     else if(it.status==='fel'){st.className='st err';st.textContent=it.err||'Något gick fel.';}
     else if(it.status==='finns'){
-      st.className='st err'; st.textContent='Filen finns redan på den platsen. ';
-      var rep=el('button','rm','Ersätt den befintliga filen'); rep.type='button';
-      rep.onclick=function(){it.status='ny';it.replace=true;it.err='';refresh();};
+      st.className='st err'; st.textContent='Det finns redan en fil med det här namnet på den platsen. Vill du byta ut den gamla filen mot den nya? ';
+      var rep=el('button','rm','Ja, ersätt den gamla filen och ladda upp'); rep.type='button';
+      rep.onclick=function(){it.status='ny';it.replace=true;it.err='';refresh();if(!$('goBtn').disabled)$('goBtn').click();};
       st.appendChild(rep);
     } else if(it.status==='laddar'){st.textContent='Laddar upp…';}
     card.appendChild(st);
