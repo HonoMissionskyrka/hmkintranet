@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Sök i styrelsedokument – HMK</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal:#718B94; --teal-dark:#4a6670; --gold:#C1A051; --dark:#282626;
+    --bg:#eef0ee; --white:#fff; --red:#a33a3a;
+    --radius:14px; --shadow:0 4px 24px rgba(40,38,38,0.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--dark);min-height:100vh;font-size:16px;line-height:1.5}
+  .header{background:var(--teal);padding:0 24px;height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid var(--gold)}
+  .header img{height:44px;filter:brightness(0) invert(1)}
+  .header .who{color:#fff;font-size:13px;text-align:right}
+  .header .who button{background:none;border:none;color:#fff;text-decoration:underline;cursor:pointer;font:inherit;margin-left:8px}
+  main{max-width:760px;margin:28px auto;padding:0 16px 60px}
+  h1{font-family:'Playfair Display',serif;font-weight:600;font-size:28px;margin-bottom:6px}
+  .lead{color:#555;margin-bottom:22px}
+  .back{display:inline-block;margin-bottom:14px;font-size:14px}
+  .card{background:var(--white);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px 24px;margin-bottom:18px}
+  .sbox{display:flex;gap:10px}
+  .sbox input[type=text]{flex:1;padding:12px 14px;border:1px solid #bbb;border-radius:8px;font:inherit;min-width:0}
+  input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+  button.main{background:var(--teal-dark);color:#fff;border:none;border-radius:10px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+  button.main:hover{background:var(--teal)}
+  button.main:disabled{background:#aaa;cursor:not-allowed}
+  .filters{display:flex;gap:10px 14px;flex-wrap:wrap;margin-top:14px;align-items:center;font-size:14px}
+  .filters select{padding:8px 10px;border:1px solid #bbb;border-radius:8px;font:inherit;background:#fff}
+  .filters label.chk{display:flex;align-items:center;gap:6px;border:2px solid var(--teal);border-radius:20px;padding:5px 12px;font-weight:600;color:var(--teal-dark);background:#f1f5f6;cursor:pointer}
+  .tip{font-size:13px;color:#666;margin-top:10px}
+  .count{font-size:14px;color:#666;margin:2px 0 12px}
+  .hit{border-bottom:1px solid #e3e7e3;padding:14px 0}
+  .hit:last-child{border-bottom:none}
+  .hit a{font-weight:600;font-size:16.5px;color:var(--teal-dark);text-decoration:none;word-break:break-word}
+  .hit a:hover{text-decoration:underline}
+  .hit .where{font-size:13px;color:#777;margin:2px 0 4px;word-break:break-word}
+  .hit .snip{font-size:14.5px;color:#333}
+  mark{background:#f3e3a8;padding:0 2px;border-radius:3px}
+  .msg{padding:12px 14px;border-radius:8px;margin:12px 0;font-size:15px}
+  .msg.e{background:#f7e3e3;color:#6b1f1f}
+  .center{text-align:center;padding:40px 20px}
+  .center p{margin:12px 0 22px;color:#555}
+  .hide{display:none!important}
+  a{color:var(--teal-dark)}
+</style>
+</head>
+<body>
+<div class="header">
+  <img src="HMK-Logo_white.png" alt="Hönö Missionskyrka" onerror="this.style.display='none'">
+  <div class="who hide" id="who"><span id="whoName"></span><button id="logoutBtn" type="button">Logga ut</button></div>
+</div>
+
+<main>
+  <section id="loginView" class="card center hide">
+    <h1>Sök i styrelsedokument</h1>
+    <p>Logga in med din egen e-postadress (samma som du använder i SharePoint) för att söka i styrelsens dokument.</p>
+    <button class="main" id="loginBtn" type="button">Logga in med Microsoft</button>
+    <div id="loginMsg"></div>
+  </section>
+
+  <section id="appView" class="hide">
+    <a class="back" href="styrelse.html">&larr; Till styrelsesidan</a>
+    <h1>Sök i styrelsedokument</h1>
+    <p class="lead">Skriv ett ord eller en fråga, till exempel "dokumentpolicy" eller "hyra av lokal", för att se om styrelsen redan har beslutat något. Du ser bara dokument som du har behörighet till.</p>
+
+    <div class="card">
+      <form class="sbox" id="sform" autocomplete="off">
+        <input type="text" id="q" placeholder="Vad vill du hitta?" aria-label="Sökord">
+        <button class="main" id="goBtn" type="submit">Sök</button>
+      </form>
+      <div class="filters">
+        <span>Visa:</span>
+        <select id="scope" aria-label="Visa">
+          <option value="all">Alla dokument</option>
+          <option value="prot">Bara styrelseprotokoll och bilagor</option>
+        </select>
+        <span>År:</span>
+        <select id="year" aria-label="År"><option value="">Alla år</option></select>
+        <span>Sortera:</span>
+        <select id="sort" aria-label="Sortera"><option value="rank">Bäst träff</option><option value="new">Nyast först</option></select>
+        <label class="chk"><input type="checkbox" id="beslut"> Sök bara beslut</label>
+      </div>
+      <div class="tip">Tips: sidan söker också på början av orden, så "dokument" hittar både dokumentpolicy och dokumentarkiv. Skriver du flera ord måste alla finnas i dokumentet. Sätt citationstecken runt ord som ska stå efter varandra.</div>
+    </div>
+
+    <div id="msg"></div>
+    <div class="card hide" id="resCard">
+      <div class="count" id="count"></div>
+      <div id="hits"></div>
+    </div>
+  </section>
+</main>
+
+<script src="msal-browser.min.js" integrity="sha384-B5PXeUfgiegchZiX5iMRssMrHd9NfPhFnITob1HyW1CY76udptWpBsniaDsH/+BY" crossorigin="anonymous"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Inställningar ---------- */
+var CLIENT_ID = '9fe4a347-9783-407f-8462-e2457645d9d3';
+var TENANT_ID = '9f600482-fb73-44c7-a9dd-6a44e3bf024f';
+var REDIRECT  = 'https://honomissionskyrka.github.io/hmkintranet/styrelse-sok.html';
+var SITE_URL  = 'https://honomissionskyrka.sharepoint.com/sites/HMK-Forsamlingsstyrelse';
+var SCOPES = ['Sites.ReadWrite.All'];
+var GRAPH = 'https://graph.microsoft.com/v1.0';
+var MAX_HITS = 100;
+
+/* Läsbara namn på bibliotek vars adressnamn saknar å, ä och ö */
+var LIBNAMES = {
+  'Frsamlingsmte':'Församlingsmöte', 'rsmte':'Årsmöte', 'Mtesdokument':'Mötesdokument',
+  'Anskningar':'Ansökningar', 'vrigt':'Övrigt', 'Fastigheter  Avtal':'Fastigheter & Avtal'
+};
+
+function $(id){return document.getElementById(id);}
+function show(el,on){el.classList.toggle('hide',!on);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
+function msg(kind,text){var m=$('msg');m.textContent='';if(text){m.appendChild(el('div','msg '+kind,text));}}
+
+/* ---------- Inloggning (MSAL) ---------- */
+var app = new msal.PublicClientApplication({
+  auth:{clientId:CLIENT_ID,authority:'https://login.microsoftonline.com/'+TENANT_ID,redirectUri:REDIRECT,postLogoutRedirectUri:REDIRECT},
+  cache:{cacheLocation:'sessionStorage',storeAuthStateInCookie:false}
+});
+var account = null;
+
+function getToken(){
+  var req={scopes:SCOPES,account:account};
+  return app.acquireTokenSilent(req).then(function(r){return r.accessToken;}).catch(function(){
+    return app.acquireTokenRedirect(req).then(function(){return new Promise(function(){});});
+  });
+}
+
+function start(){
+  app.initialize().then(function(){return app.handleRedirectPromise();}).then(function(res){
+    var accs=app.getAllAccounts();
+    account=(res&&res.account)||accs[0]||null;
+    if(!account){show($('loginView'),true);return;}
+    app.setActiveAccount(account);
+    $('whoName').textContent=account.name||account.username;
+    show($('who'),true);
+    show($('appView'),true);
+    $('q').focus();
+  }).catch(function(e){
+    show($('loginView'),true);
+    $('loginMsg').appendChild(el('div','msg e','Inloggningen misslyckades. Försök igen. ('+(e&&e.errorCode?e.errorCode:'okänt fel')+')'));
+  });
+}
+$('loginBtn').onclick=function(){app.loginRedirect({scopes:SCOPES});};
+$('logoutBtn').onclick=function(){app.logoutRedirect({account:account});};
+
+/* ---------- Sökfrågan ---------- */
+function buildKql(text, beslutOnly){
+  var parts=[], re=/"([^"]+)"|(\S+)/g, m;
+  while((m=re.exec(text))){
+    if(m[1]){ parts.push('"'+m[1].replace(/"/g,'')+'"'); }
+    else{
+      var w=m[2].replace(/[^\p{L}\p{N}\-]/gu,'');
+      if(w.length>=2) parts.push(w+'*'); else if(w.length===1) parts.push(w);
+    }
+  }
+  if(beslutOnly) parts.push('beslut*');
+  return parts.join(' AND ');
+}
+
+/* ---------- Visa träffar ---------- */
+var results=[];   // {name,url,where,year,modified,summary,rank}
+
+function whereOf(webUrl){
+  var p;
+  try{p=decodeURIComponent(webUrl);}catch(e){p=webUrl;}
+  p=p.replace(SITE_URL+'/','');
+  var seg=p.split('/'); seg.pop();
+  if(seg.length&&LIBNAMES[seg[0]]) seg[0]=LIBNAMES[seg[0]];
+  return seg.join(' › ');
+}
+function yearOf(webUrl,modified){
+  var p; try{p=decodeURIComponent(webUrl);}catch(e){p=webUrl;}
+  var m=/\/(20\d\d)\//.exec(p);
+  if(m) return m[1];
+  return modified?String(new Date(modified).getFullYear()):'';
+}
+function fmtDate(s){
+  if(!s) return '';
+  var d=new Date(s); var M=['jan','feb','mars','apr','maj','juni','juli','aug','sep','okt','nov','dec'];
+  return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+}
+/* Graph ger träffarna som text med <c0>ord</c0> och <ddd/> mellan bitar */
+function addSummary(box,summary){
+  var parts=String(summary||'').split(/(<c0>|<\/c0>|<ddd\/>)/), hl=false;
+  parts.forEach(function(t){
+    if(t==='<c0>'){hl=true;return;}
+    if(t==='</c0>'){hl=false;return;}
+    if(t==='<ddd/>'){box.appendChild(document.createTextNode(' … '));return;}
+    if(!t) return;
+    var clean=t.replace(/<[^>]+>/g,'');
+    if(hl){var mk=document.createElement('mark');mk.textContent=clean;box.appendChild(mk);}
+    else box.appendChild(document.createTextNode(clean));
+  });
+}
+
+function render(){
+  var yr=$('year').value, srt=$('sort').value;
+  var list=results.filter(function(r){return !yr||r.year===yr;});
+  if(srt==='new') list=list.slice().sort(function(a,b){return (b.modified||'').localeCompare(a.modified||'');});
+  var box=$('hits'); box.textContent='';
+  $('count').textContent=list.length===0?'Inga träffar.':(list.length+(list.length===1?' träff':' träffar')+(results.length>=MAX_HITS?' (visar de '+MAX_HITS+' bästa)':''));
+  list.forEach(function(r){
+    var h=el('div','hit');
+    var a=el('a',null,r.name); a.href=r.url; a.target='_blank'; a.rel='noopener noreferrer';
+    h.appendChild(a);
+    h.appendChild(el('div','where',(r.where?r.where+' · ':'')+'ändrad '+fmtDate(r.modified)));
+    var sn=el('div','snip'); addSummary(sn,r.summary); h.appendChild(sn);
+    box.appendChild(h);
+  });
+  show($('resCard'),true);
+}
+
+function fillYears(){
+  var cur=$('year').value, ys={};
+  results.forEach(function(r){if(r.year) ys[r.year]=1;});
+  var sel=$('year'); sel.textContent='';
+  var o=el('option',null,'Alla år'); o.value=''; sel.appendChild(o);
+  Object.keys(ys).sort().reverse().forEach(function(y){var op=el('option',null,y);op.value=y;sel.appendChild(op);});
+  sel.value=ys[cur]?cur:'';
+}
+
+/* ---------- Sök ---------- */
+$('sform').onsubmit=function(e){
+  e.preventDefault();
+  var text=$('q').value.trim();
+  var kql=buildKql(text,$('beslut').checked);
+  if(!kql||(!text&&$('beslut').checked)){msg('e','Skriv något att söka efter.');return;}
+  msg('',''); 
+  var base=SITE_URL+($('scope').value==='prot'?'/Styrelsedokument':'');
+  var queryString=kql+' path:"'+base+'"';
+  $('goBtn').disabled=true; $('goBtn').textContent='Söker…';
+  getToken().then(function(t){
+    return fetch(GRAPH+'/search/query',{method:'POST',headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},
+      body:JSON.stringify({requests:[{entityTypes:['driveItem'],query:{queryString:queryString},from:0,size:MAX_HITS}]})});
+  }).then(function(r){
+    if(!r.ok){var err=new Error('fel '+r.status);err.status=r.status;throw err;}
+    return r.json();
+  }).then(function(j){
+    var cont=(j.value&&j.value[0]&&j.value[0].hitsContainers&&j.value[0].hitsContainers[0])||{};
+    results=(cont.hits||[]).map(function(h){
+      var res=h.resource||{};
+      return {name:(res.name||'').replace(/\.[A-Za-z0-9]{1,5}$/,''),url:res.webUrl||'#',where:whereOf(res.webUrl||''),
+        year:yearOf(res.webUrl||'',res.lastModifiedDateTime),modified:res.lastModifiedDateTime||'',summary:h.summary||'',rank:h.rank};
+    });
+    fillYears(); render();
+  }).catch(function(e){
+    show($('resCard'),false);
+    msg('e',(e.status===401||e.status===403)
+      ? 'Sökningen nekades ('+e.status+'). Du kanske saknar behörighet till styrelsens dokument. Kontakta Mats.'
+      : 'Sökningen misslyckades ('+(e.message||'okänt fel')+'). Försök igen om en stund.');
+  }).then(function(){
+    $('goBtn').disabled=false; $('goBtn').textContent='Sök';
+  });
+};
+$('year').onchange=render; $('sort').onchange=render;
+
+start();
+})();
+</script>
+</body>
+</html>
