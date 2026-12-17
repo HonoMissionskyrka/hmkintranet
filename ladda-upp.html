@@ -178,6 +178,7 @@ var SITE_PATH = '/sites/HMK-Forsamlingsstyrelse';
 var BOARD_MAIL = 'styrelse@honomissionskyrka.se';
 var SCOPES = ['Sites.ReadWrite.All'];
 var GRAPH = 'https://graph.microsoft.com/v1.0';
+var LAGE = (function(){try{var m=/[?&]lage=([a-z]+)/.exec(location.search);if(m)sessionStorage.setItem('hmkLage',m[1]);return sessionStorage.getItem('hmkLage')||'';}catch(e){return '';}})();
 var MONTHS = ['januari','februari','mars','april','maj','juni','juli','augusti','september','oktober','november','december'];
 
 /* Bibliotekens adressnamn i SharePoint */
@@ -267,13 +268,24 @@ function loadDrives(){
       var last=decodeURIComponent(d.webUrl.split('/').pop());
       Object.keys(LIBS).forEach(function(k){ if(last===LIBS[k].url) drives[k]=d.id; });
     });
-    var missing=Object.keys(LIBS).filter(function(k){return !drives[k];});
+    var missing=Object.keys(LIBS).filter(function(k){return !drives[k]&&(LAGE!=='arsmote'||k==='arsmote');});
     if(missing.length){
       $('types').insertAdjacentElement('afterend',msgNode('e','Jag hittar inte alla mappar (saknas: '+missing.map(function(k){return LIBS[k].label;}).join(', ')+'). Du kanske saknar behörighet. Kontakta Mats.'));
     }
   }).catch(function(e){
     $('types').insertAdjacentElement('afterend',msgNode('e','Jag kommer inte åt dokumentmapparna just nu. Kontrollera att du är inloggad med rätt konto, eller kontakta Mats. ('+e.message+')'));
   });
+}
+
+/* ---------- Läge: bara årsmöte ---------- */
+function applyLage(){
+  if(LAGE!=='arsmote') return;
+  document.querySelectorAll('input[name=typ]').forEach(function(r){ if(r.value!=='arsmote') r.closest('label').classList.add('hide'); });
+  var h=document.querySelector('#appView h1'); if(h) h.textContent='Ladda upp årsmötesdokument';
+  var lh=document.querySelector('#loginView h1'); if(lh) lh.textContent='Ladda upp årsmötesdokument';
+  var lp=document.querySelector('#loginView p'); if(lp) lp.textContent='Logga in med ditt Microsoft-konto för att ladda upp protokoll och bilagor från årsmötet.';
+  var lead=document.querySelector('#appView .lead'); if(lead) lead.textContent='Fyll i årsmötets nummer och datum och släpp filerna. Sidan döper filerna och lägger dem på rätt plats. Dokumenten blir synliga för församlingens medlemmar.';
+  var r=document.querySelector('input[name=typ][value=arsmote]'); if(r){r.checked=true; r.onchange();}
 }
 
 /* ---------- Formulär ---------- */
@@ -642,6 +654,7 @@ try{
   }
 })();
 
+applyLage();
 start();
 })();
 </script>
